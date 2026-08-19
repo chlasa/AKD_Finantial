@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0d9488" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Finantia — Gestión financiera personal PWA" />
+  <title>Finantia</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finantia" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body data-theme="auto">
+
+  <!-- ====== HEADER ====== -->
+  <header class="app-header">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="Finantia" class="brand-logo" />
+      <div>
+        <h1 class="brand-name">Finantia</h1>
+        <span class="sync-status" id="syncStatus" title="Estado de sincronización">
+          <span class="dot"></span><span id="syncText">Local</span>
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Cambiar tema" title="Modo claro/oscuro">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+      <button class="icon-btn" id="openSettings" aria-label="Configuración" title="Configuración">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4zm9 4a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2l-.4-2.6H9.9L9.5 5a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h4.2l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 21 12z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ====== MAIN ====== -->
+  <main class="app-main" id="appMain">
+
+    <!-- ===== DASHBOARD / RESUMEN ===== -->
+    <section class="view" id="view-dashboard" data-view="dashboard">
+      <div class="balance-card">
+        <span class="balance-label">Balance del mes</span>
+        <strong class="balance-amount" id="dashBalance">$0</strong>
+        <div class="balance-split">
+          <div class="split in"><span>Ingresos</span><b id="dashIncome">$0</b></div>
+          <div class="split out"><span>Egresos</span><b id="dashExpense">$0</b></div>
+        </div>
+      </div>
+
+      <div class="mini-cards">
+        <div class="mini-card warn">
+          <span class="mini-label">Por vencer (mes)</span>
+          <b id="dashDue">$0</b>
+          <small id="dashDueCount">0 vencimientos</small>
+        </div>
+        <div class="mini-card">
+          <span class="mini-label">Movimientos</span>
+          <b id="dashCount">0</b>
+          <small>este mes</small>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>Próximos vencimientos</h2></div>
+      <ul class="due-list" id="dashUpcoming"></ul>
+
+      <div class="section-head"><h2>Últimos movimientos</h2>
+        <button class="link-btn" data-goto="expenses">Ver todos</button>
+      </div>
+      <ul class="tx-list" id="dashRecent"></ul>
+    </section>
+
+    <!-- ===== GASTOS / INGRESOS ===== -->
+    <section class="view hidden" id="view-expenses" data-view="expenses">
+      <div class="filters-row">
+        <input type="search" id="txSearch" class="input" placeholder="🔍 Buscar detalle o categoría…" />
+        <select id="txTypeFilter" class="input compact">
+          <option value="">Todos</option>
+          <option value="income">Ingresos</option>
+          <option value="expense">Egresos</option>
+        </select>
+      </div>
+      <div class="chips" id="catChips"></div>
+      <ul class="tx-list" id="txList"></ul>
+      <p class="empty-hint hidden" id="txEmpty">Todavía no hay movimientos. Tocá el botón <b>+</b> para cargar el primero.</p>
+    </section>
+
+    <!-- ===== CALENDARIO / VENCIMIENTOS ===== -->
+    <section class="view hidden" id="view-calendar" data-view="calendar">
+      <div class="cal-header">
+        <button class="icon-btn" id="calPrev" aria-label="Mes anterior">‹</button>
+        <h2 id="calTitle">Mes</h2>
+        <button class="icon-btn" id="calNext" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="cal-total">
+        <span>Total a vencer este mes</span>
+        <b id="calMonthTotal">$0</b>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <div class="section-head"><h2>Vencimientos del mes</h2>
+        <button class="link-btn" id="addDueBtn">+ Nuevo</button>
+      </div>
+      <ul class="due-list" id="dueList"></ul>
+    </section>
+
+    <!-- ===== LISTAS DE COMPRAS ===== -->
+    <section class="view hidden" id="view-shopping" data-view="shopping">
+      <div class="section-head"><h2>Mis listas</h2>
+        <button class="link-btn" id="addListBtn">+ Nueva lista</button>
+      </div>
+      <div id="listsContainer"></div>
+      <p class="empty-hint hidden" id="listEmpty">No tenés listas todavía. Creá una para empezar.</p>
+    </section>
+
+    <!-- ===== REPORTES ===== -->
+    <section class="view hidden" id="view-reports" data-view="reports">
+      <div class="range-tabs" id="rangeTabs">
+        <button data-range="month" class="active">Mensual</button>
+        <button data-range="bimonth">Bimestral</button>
+        <button data-range="semester">Semestral</button>
+        <button data-range="year">Anual</button>
+        <button data-range="all">Histórico</button>
+      </div>
+      <div class="report-summary">
+        <div class="rep-card in"><span>Ingresos</span><b id="repIncome">$0</b></div>
+        <div class="rep-card out"><span>Egresos</span><b id="repExpense">$0</b></div>
+        <div class="rep-card net"><span>Balance</span><b id="repNet">$0</b></div>
+      </div>
+      <div class="chart-box"><h3>Egresos por categoría</h3><canvas id="catChart"></canvas></div>
+      <div class="chart-box"><h3>Evolución (Ingresos vs Egresos)</h3><canvas id="evoChart"></canvas></div>
+    </section>
+  </main>
+
+  <!-- ====== FAB ====== -->
+  <button class="fab" id="fab" aria-label="Cargar gasto rápido" title="Cargar movimiento">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.4"/></svg>
+  </button>
+
+  <!-- ====== BOTTOM NAV ====== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-nav="dashboard">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 9h8V3h-8z"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button class="nav-item" data-nav="expenses">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M3 6h18v4H3zM3 12h18v6H3z"/></svg>
+      <span>Movim.</span>
+    </button>
+    <button class="nav-item nav-spacer" disabled aria-hidden="true"></button>
+    <button class="nav-item" data-nav="calendar">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M7 2v3M17 2v3M3 8h18M4 5h16v16H4z"/></svg>
+      <span>Agenda</span>
+    </button>
+    <button class="nav-item" data-nav="shopping">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20a1 1 0 1 0 0 .01M18 20a1 1 0 1 0 0 .01"/></svg>
+      <span>Compras</span>
+    </button>
+    <button class="nav-item" data-nav="reports">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span>Reportes</span>
+    </button>
+  </nav>
+
+  <!-- ====== MODALES ====== -->
+  <div class="modal-backdrop hidden" id="modalBackdrop"></div>
+
+  <!-- Modal Movimiento -->
+  <div class="modal hidden" id="txModal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="txModalTitle">Nuevo movimiento</h3><button class="icon-btn" data-close>✕</button></div>
+    <form id="txForm" class="modal-body">
+      <input type="hidden" id="txId" />
+      <div class="type-toggle">
+        <button type="button" class="tt-btn out active" data-type="expense">Egreso −</button>
+        <button type="button" class="tt-btn in" data-type="income">Ingreso +</button>
+      </div>
+      <label>Fecha y hora
+        <input type="datetime-local" id="txDate" class="input" required />
+      </label>
+      <label>Categoría
+        <select id="txCategory" class="input" required></select>
+      </label>
+      <label>Importe
+        <input type="number" id="txAmount" class="input" inputmode="decimal" step="0.01" min="0" placeholder="0,00" required />
+      </label>
+      <label>Detalle (opcional)
+        <input type="text" id="txDetail" class="input" placeholder="Ej: Compra semanal" />
+      </label>
+      <label class="file-label">Comprobante (opcional)
+        <input type="file" id="txReceipt" accept="image/*" capture="environment" hidden />
+        <span class="file-btn" id="txReceiptBtn">📷 Adjuntar / tomar foto</span>
+      </label>
+      <div class="receipt-preview hidden" id="txReceiptPreview"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost danger hidden" id="txDelete">Eliminar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal Vencimiento -->
+  <div class="modal hidden" id="dueModal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="dueModalTitle">Nuevo vencimiento</h3><button class="icon-btn" data-close>✕</button></div>
+    <form id="dueForm" class="modal-body">
+      <input type="hidden" id="dueId" />
+      <label>Servicio / Concepto
+        <input type="text" id="dueName" class="input" required placeholder="Ej: Tarjeta Visa, Luz, Internet" />
+      </label>
+      <label>Importe
+        <input type="number" id="dueAmount" class="input" inputmode="decimal" step="0.01" min="0" placeholder="0,00" required />
+      </label>
+      <label>Fecha de vencimiento
+        <input type="date" id="dueDate" class="input" required />
+      </label>
+      <label>Fecha de cierre (tarjetas, opcional)
+        <input type="date" id="dueClose" class="input" />
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="dueAlert" checked /> Alerta activa
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost danger hidden" id="dueDelete">Eliminar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal Lista de compras -->
+  <div class="modal hidden" id="listModal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="listModalTitle">Nueva lista</h3><button class="icon-btn" data-close>✕</button></div>
+    <form id="listForm" class="modal-body">
+      <input type="hidden" id="listId" />
+      <label>Nombre de la lista
+        <input type="text" id="listName" class="input" required placeholder="Ej: Supermercado semanal" />
+      </label>
+      <div class="modal-actions">
+        <button type="submit" class="btn primary">Crear</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal Configuración -->
+  <div class="modal hidden" id="settingsModal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>Configuración</h3><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body">
+      <h4 class="set-title">☁️ Sincronización con Google Sheets</h4>
+      <label>URL del Web App (Apps Script)
+        <input type="url" id="cfgApiUrl" class="input" placeholder="https://script.google.com/macros/s/…/exec" />
+      </label>
+      <label>Token secreto
+        <input type="text" id="cfgToken" class="input" placeholder="Clave definida en el script" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="cfgTest">Probar conexión</button>
+        <button type="button" class="btn primary" id="cfgSave">Guardar</button>
+      </div>
+      <button type="button" class="btn block" id="btnSyncNow">🔄 Sincronizar ahora</button>
+
+      <hr class="sep" />
+      <h4 class="set-title">🏷️ Categorías</h4>
+      <div class="chips" id="cfgCats"></div>
+      <div class="inline-add">
+        <input type="text" id="cfgNewCat" class="input" placeholder="Nueva categoría" />
+        <button type="button" class="btn small" id="cfgAddCat">Agregar</button>
+      </div>
+
+      <hr class="sep" />
+      <h4 class="set-title">💾 Datos</h4>
+      <div class="btn-grid">
+        <button type="button" class="btn ghost" id="btnExportJson">Exportar JSON</button>
+        <button type="button" class="btn ghost" id="btnExportCsv">Exportar CSV</button>
+        <label class="btn ghost import-label">Importar JSON
+          <input type="file" id="importFile" accept="application/json" hidden />
+        </label>
+        <button type="button" class="btn ghost danger" id="btnWipe">Borrar todo</button>
+      </div>
+      <p class="app-version">Finantia v1.0 · PWA offline-first</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Scripts (ES Modules) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
